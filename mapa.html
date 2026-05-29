@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapa Operativo DOP - D3</title>
+  <style>
+    :root {
+      --azul: #153955;
+      --azul-profundo: #12344f;
+      --borde: #d9e0e7;
+      --fondo: #f4f7fa;
+      --texto: #23313f;
+      --rojo: #dd4141;
+      --verde: #237a4b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: var(--texto);
+      background: var(--fondo);
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100dvh;
+    }
+
+    .barra {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      background: var(--azul);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(18, 52, 79, .2);
+    }
+
+    .marca {
+      display: grid;
+      gap: 2px;
+    }
+
+    .marca strong {
+      font-size: 1.05rem;
+      letter-spacing: 0;
+    }
+
+    .marca span {
+      color: rgba(255, 255, 255, .78);
+      font-size: .86rem;
+    }
+
+    .acciones {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .usuario {
+      max-width: 280px;
+      overflow: hidden;
+      color: rgba(255, 255, 255, .84);
+      font-size: .92rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .boton {
+      min-height: 38px;
+      border: 1px solid rgba(255, 255, 255, .28);
+      border-radius: 4px;
+      padding: 0 13px;
+      background: rgba(255, 255, 255, .08);
+      color: #ffffff;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .boton:hover,
+    .boton:focus-visible {
+      background: rgba(255, 255, 255, .16);
+      outline: none;
+    }
+
+    .boton.oculto {
+      display: none;
+    }
+
+    .contenido {
+      position: relative;
+      min-height: 0;
+      padding: 0;
+    }
+
+    .estado {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--fondo);
+      text-align: center;
+    }
+
+    .estado div {
+      width: min(100%, 460px);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 22px;
+      background: #ffffff;
+      box-shadow: 0 14px 32px rgba(20, 35, 48, .08);
+    }
+
+    .estado h1 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      color: var(--azul-profundo);
+    }
+
+    .estado p {
+      margin: 0;
+      color: #64707c;
+      line-height: 1.45;
+    }
+
+    .estado.error h1 {
+      color: var(--rojo);
+    }
+
+    .mapa {
+      width: 100%;
+      height: 100%;
+      min-height: calc(100dvh - 64px);
+      border: 0;
+      background: #ffffff;
+    }
+
+    @media (max-width: 720px) {
+      .barra {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .acciones {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .usuario {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="barra">
+      <div class="marca">
+        <strong>DOP - D3</strong>
+        <span>Mapa Operativo</span>
+      </div>
+
+      <div class="acciones">
+        <span class="usuario" id="usuarioActual">Verificando sesion...</span>
+        <button class="boton oculto" id="abrirTablero" type="button">Tablero</button>
+        <button class="boton" id="salir" type="button">Salir</button>
+      </div>
+    </header>
+
+    <section class="contenido" aria-label="Contenedor del mapa operativo">
+      <div class="estado" id="estado">
+        <div>
+          <h1>Cargando mapa</h1>
+          <p>Estamos verificando tu permiso de acceso.</p>
+        </div>
+      </div>
+
+      <iframe
+        class="mapa"
+        id="mapaFrame"
+        title="Mapa operativo"
+        loading="eager"
+        referrerpolicy="no-referrer"
+        allow="geolocation; fullscreen"
+      ></iframe>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      doc,
+      getDoc,
+      getFirestore
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig, MAPA_SCRIPT_URL } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const estado = document.querySelector("#estado");
+    const mapaFrame = document.querySelector("#mapaFrame");
+    const usuarioActual = document.querySelector("#usuarioActual");
+    const salir = document.querySelector("#salir");
+    const abrirTablero = document.querySelector("#abrirTablero");
+
+    const mostrarError = (titulo, texto) => {
+      estado.classList.add("error");
+      estado.innerHTML = `<div><h1>${titulo}</h1><p>${texto}</p></div>`;
+    };
+
+    const cerrarSesion = async () => {
+      await signOut(auth).catch(() => {});
+      sessionStorage.removeItem("dopD3Perfil");
+      window.location.href = "index.html";
+    };
+
+    salir.addEventListener("click", cerrarSesion);
+    abrirTablero.addEventListener("click", () => {
+      window.location.href = "tablero-accesos.html";
+    });
+
+    onAuthStateChanged(auth, async (usuario) => {
+      if (!usuario) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      try {
+        const perfilSnap = await getDoc(doc(db, "usuarios", usuario.uid));
+
+        if (!perfilSnap.exists()) {
+          throw new Error("Tu usuario todavia no tiene permisos cargados.");
+        }
+
+        const perfil = perfilSnap.data();
+
+        if (!perfil.activo) {
+          throw new Error("Tu usuario esta desactivado.");
+        }
+
+        if (!(perfil.rol === "admin" || perfil.accesos?.mapa)) {
+          throw new Error("Tu usuario no tiene acceso al mapa.");
+        }
+
+        usuarioActual.textContent = perfil.nombre
+          ? `${perfil.nombre} - ${perfil.usuario || perfil.cuil || usuario.email}`
+          : perfil.usuario || perfil.cuil || usuario.email;
+
+        abrirTablero.classList.toggle("oculto", !(perfil.rol === "admin" || perfil.accesos?.tablero));
+        mapaFrame.src = MAPA_SCRIPT_URL;
+        estado.remove();
+      } catch (error) {
+        mostrarError("Acceso denegado", error.message);
+        setTimeout(cerrarSesion, 2200);
+      }
+    });
+  </script>
+</body>
+</html>

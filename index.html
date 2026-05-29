@@ -1,0 +1,859 @@
+<html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login DOP - D3</title>
+  <style>
+    :root {
+      --azul: #153955;
+      --azul-profundo: #12344f;
+      --gris-texto: #737373;
+      --gris-campo: #f1f1f1;
+      --rojo: #dd4141;
+      --link: #1a0dab;
+      --sombra: 0 22px 32px rgba(20, 35, 48, .24);
+      --fondo-marca: url("https://raw.githubusercontent.com/facundommamani2026-prog/ICONOS-DELITOS-CONTRA-LA-PROPIEDAD/main/FONDO.png"), url("assets/FONDO.png");
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      overflow: hidden;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: #ffffff;
+      background: #ffffff;
+    }
+
+    .pantalla {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      isolation: isolate;
+      background-color: #ffffff;
+    }
+
+    .pantalla::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: var(--fondo-marca);
+      background-repeat: no-repeat;
+      background-size: cover;
+      background-position: center;
+      filter: invert(1) grayscale(1) contrast(.92) brightness(1.04);
+      opacity: .34;
+      animation: fondoEntra 1.35s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    .pantalla::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .34) 42%, rgba(255, 255, 255, .06) 76%, rgba(255, 255, 255, .28) 100%),
+        radial-gradient(circle at 38% 46%, rgba(255, 255, 255, .38), transparent 31rem);
+    }
+
+    .login-escena {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+    }
+
+    .panel-azul {
+      position: absolute;
+      top: 12.5%;
+      left: 46.4%;
+      width: 31.7%;
+      height: 75%;
+      background: var(--azul);
+      overflow: hidden;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, .08);
+      animation: panelEntra 1s cubic-bezier(.16, 1, .3, 1) .22s both;
+    }
+
+    .panel-azul::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, .035), transparent 45%),
+        linear-gradient(90deg, rgba(255, 255, 255, .02), transparent 30%, rgba(0, 0, 0, .04));
+      pointer-events: none;
+    }
+
+    .panel-azul::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, .13) 46%, transparent 72%);
+      transform: translateX(-105%);
+      pointer-events: none;
+      animation: brilloPanel 1.3s ease-out 1.15s both;
+    }
+
+    .titulo-dop {
+      position: absolute;
+      top: 7.2%;
+      right: 7.3%;
+      margin: 0;
+      color: rgba(255, 255, 255, .9);
+      font-size: clamp(2.3rem, 3.2vw, 4rem);
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0;
+      animation: subeSuave .8s cubic-bezier(.16, 1, .3, 1) .72s both;
+    }
+
+    .texto-bienvenida {
+      position: absolute;
+      top: 30.2%;
+      left: 15.1%;
+      animation: subeSuave .9s cubic-bezier(.16, 1, .3, 1) .82s both;
+    }
+
+    .texto-bienvenida h1 {
+      margin: 0 0 28px;
+      font-size: clamp(2.8rem, 3.5vw, 4.25rem);
+      line-height: .95;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .texto-bienvenida p {
+      margin: 0;
+      max-width: 460px;
+      font-size: clamp(1.85rem, 2.5vw, 3rem);
+      line-height: 1.15;
+      font-weight: 300;
+      letter-spacing: 0;
+    }
+
+    .pie-institucional {
+      position: absolute;
+      right: 6.2%;
+      bottom: 5.2%;
+      display: flex;
+      align-items: center;
+      gap: clamp(18px, 1.5vw, 28px);
+      animation: subeSuave .85s cubic-bezier(.16, 1, .3, 1) .98s both;
+    }
+
+    .ministerio {
+      font-size: clamp(1.1rem, 1.42vw, 1.72rem);
+      line-height: .96;
+      font-weight: 300;
+      text-align: left;
+      color: rgba(255, 255, 255, .92);
+    }
+
+    .separador {
+      width: 2px;
+      height: clamp(48px, 6.1vh, 66px);
+      background: rgba(255, 255, 255, .72);
+    }
+
+    .jujuy-logo {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: clamp(12px, 1.45vh, 18px);
+      line-height: .82;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: clamp(2.7rem, 3.05vw, 3.7rem);
+      letter-spacing: 0;
+    }
+
+    .jujuy-logo span {
+      margin-left: 4px;
+      color: #ff8758;
+      font-size: .82rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .01em;
+      margin-top: 2px;
+    }
+
+    .tarjeta-login {
+      position: absolute;
+      left: 24.35%;
+      top: 20.35%;
+      width: 22%;
+      height: 71%;
+      overflow: hidden;
+      background: #ffffff;
+      border-radius: 0 0 14px 14px;
+      box-shadow: var(--sombra);
+      animation: tarjetaEntra 1s cubic-bezier(.16, 1, .3, 1) .48s both;
+    }
+
+    .cabecera-login {
+      height: 23.2%;
+      padding: clamp(18px, 2.4vh, 26px) clamp(30px, 2.65vw, 50px) 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: var(--azul);
+    }
+
+    .logo-dipep {
+      width: min(100%, 330px);
+      max-height: 105px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 0 rgba(255, 255, 255, .82));
+      animation: logoPulso 1s cubic-bezier(.16, 1, .3, 1) .92s both;
+    }
+
+    .cuerpo-form {
+      min-height: 76.8%;
+      padding: clamp(24px, 3.55vh, 38px) clamp(24px, 2vw, 38px) clamp(76px, 8.5vh, 96px);
+      border-radius: 14px 14px 0 0;
+      background: #ffffff;
+      color: var(--gris-texto);
+      transform: translateY(-1px);
+    }
+
+    .cuerpo-form h2 {
+      margin: 0 0 24px;
+      text-align: center;
+      color: #7d7d7d;
+      font-size: clamp(1.12rem, 1.3vw, 1.55rem);
+      line-height: 1.1;
+      font-weight: 600;
+      letter-spacing: 0;
+      animation: apareceItem .6s cubic-bezier(.16, 1, .3, 1) .95s both;
+    }
+
+    .campo {
+      position: relative;
+      display: block;
+      margin-bottom: clamp(18px, 3.15vh, 34px);
+      animation: apareceItem .62s cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    .campo:nth-of-type(1) {
+      animation-delay: 1.03s;
+    }
+
+    .campo:nth-of-type(2) {
+      animation-delay: 1.12s;
+    }
+
+    .campo input {
+      width: 100%;
+      height: clamp(58px, 7.8vh, 84px);
+      border: 0;
+      border-radius: 2px 2px 0 0;
+      border-bottom: 1px solid #b5b5b5;
+      outline: 0;
+      background: var(--gris-campo);
+      color: #6f6f6f;
+      font-size: clamp(.98rem, 1.14vw, 1.37rem);
+      font-weight: 500;
+      padding: 0 58px 0 58px;
+      transition: box-shadow .2s ease, background .2s ease, border-color .2s ease;
+    }
+
+    .campo input::placeholder {
+      color: #777777;
+      opacity: 1;
+    }
+
+    .campo input:focus {
+      background: #f8f8f8;
+      border-bottom-color: var(--azul);
+      box-shadow: inset 0 -3px 0 var(--azul);
+    }
+
+    .campo.contrasena {
+      margin-bottom: 33px;
+    }
+
+    .campo.contrasena input {
+      color: var(--rojo);
+      border-bottom-color: var(--rojo);
+      box-shadow: inset 0 -2px 0 var(--rojo);
+    }
+
+    .campo.contrasena input::placeholder {
+      color: var(--rojo);
+    }
+
+    .campo svg {
+      position: absolute;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      color: #333333;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .icono-izq {
+      left: 20px;
+    }
+
+    .ver-pass {
+      position: absolute;
+      top: 50%;
+      right: 18px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #333333;
+      cursor: pointer;
+      transform: translateY(-50%);
+    }
+
+    .ver-pass svg {
+      position: static;
+      transform: none;
+      width: 24px;
+      height: 24px;
+      pointer-events: auto;
+    }
+
+    .ver-pass:hover,
+    .ver-pass:focus-visible {
+      background: rgba(21, 57, 85, .08);
+      outline: none;
+    }
+
+    .acciones {
+      display: grid;
+      justify-items: center;
+      gap: clamp(12px, 1.75vh, 19px);
+      font-size: clamp(.86rem, .84vw, 1rem);
+      animation: apareceItem .62s cubic-bezier(.16, 1, .3, 1) 1.2s both;
+    }
+
+    .acciones a {
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .acciones .olvido {
+      justify-self: start;
+      font-size: clamp(.9rem, .88vw, 1.05rem);
+    }
+
+    .btn-ingresar {
+      min-width: clamp(110px, 7.55vw, 145px);
+      height: clamp(42px, 5.1vh, 55px);
+      border: 0;
+      border-radius: 0;
+      background: var(--azul-profundo);
+      color: #ffffff;
+      font-size: clamp(1rem, 1.04vw, 1.25rem);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 7px 12px rgba(0, 0, 0, .16);
+      transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+
+    .btn-ingresar:hover,
+    .btn-ingresar:focus-visible {
+      background: #1b4567;
+      transform: translateY(-2px);
+      box-shadow: 0 11px 17px rgba(0, 0, 0, .2);
+      outline: none;
+    }
+
+    .btn-ingresar:disabled {
+      cursor: wait;
+      opacity: .7;
+      transform: none;
+    }
+
+    .estado-login {
+      min-height: 38px;
+      margin: 0;
+      color: #6f6f6f;
+      font-size: .92rem;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .estado-login.error {
+      color: var(--rojo);
+    }
+
+    .estado-login.ok {
+      color: var(--azul-profundo);
+    }
+
+    @keyframes fondoEntra {
+      from {
+        opacity: 0;
+        filter: invert(1) grayscale(1) contrast(.92) brightness(1.04) blur(10px);
+        transform: scale(1.045);
+      }
+
+      to {
+        opacity: .34;
+        filter: invert(1) grayscale(1) contrast(.92) brightness(1.04) blur(0);
+        transform: scale(1);
+      }
+    }
+
+    @keyframes panelEntra {
+      from {
+        opacity: 0;
+        filter: blur(8px);
+        transform: translateX(70px) scaleX(.96);
+      }
+
+      to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateX(0) scaleX(1);
+      }
+    }
+
+    @keyframes tarjetaEntra {
+      from {
+        opacity: 0;
+        filter: blur(8px);
+        transform: translateY(42px) scale(.96);
+      }
+
+      to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes subeSuave {
+      from {
+        opacity: 0;
+        filter: blur(7px);
+        transform: translateY(24px);
+      }
+
+      to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes apareceItem {
+      from {
+        opacity: 0;
+        filter: blur(5px);
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes brilloPanel {
+      from {
+        opacity: 0;
+        transform: translateX(-105%);
+      }
+
+      35% {
+        opacity: 1;
+      }
+
+      to {
+        opacity: 0;
+        transform: translateX(105%);
+      }
+    }
+
+    @keyframes logoPulso {
+      0% {
+        opacity: 0;
+        transform: scale(.94);
+      }
+
+      70% {
+        opacity: 1;
+        transform: scale(1.04);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @media (max-width: 1060px) {
+      .pantalla {
+        min-height: 100dvh;
+        overflow-y: auto;
+        padding: 26px 14px;
+      }
+
+      .pantalla::after {
+        background: linear-gradient(180deg, rgba(255, 255, 255, .64), rgba(255, 255, 255, .32));
+      }
+
+      .login-escena {
+        position: relative;
+        inset: auto;
+        z-index: 3;
+        width: min(100%, 430px);
+        height: auto;
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        margin: 0 auto;
+      }
+
+      .panel-azul,
+      .tarjeta-login {
+        position: relative;
+        inset: auto;
+        width: 100%;
+      }
+
+      .panel-azul {
+        order: 1;
+        height: 360px;
+        padding: 32px 28px;
+        left: auto;
+        top: auto;
+      }
+
+      .tarjeta-login {
+        order: 2;
+        min-height: 540px;
+        margin-top: -70px;
+        border-radius: 0 0 14px 14px;
+        left: auto;
+        top: auto;
+      }
+
+      .titulo-dop {
+        top: 32px;
+        right: 28px;
+        font-size: 2.35rem;
+      }
+
+      .texto-bienvenida {
+        top: 105px;
+        left: 28px;
+      }
+
+      .texto-bienvenida h1 {
+        margin-bottom: 15px;
+        font-size: 2.2rem;
+      }
+
+      .texto-bienvenida p {
+        max-width: 330px;
+        font-size: 1.45rem;
+      }
+
+      .pie-institucional {
+        right: auto;
+        left: 28px;
+        bottom: 92px;
+        gap: 16px;
+      }
+
+      .ministerio {
+        font-size: 1rem;
+      }
+
+      .separador {
+        height: 42px;
+      }
+
+      .jujuy-logo {
+        font-size: 2.2rem;
+        gap: 12px;
+      }
+
+      .jujuy-logo span {
+        font-size: .52rem;
+        line-height: 1;
+      }
+
+      .cabecera-login {
+        height: 128px;
+      }
+
+      .logo-dipep {
+        width: 280px;
+      }
+
+      .cuerpo-form {
+        min-height: 0;
+        padding: 34px 28px 74px;
+      }
+
+      .cuerpo-form h2 {
+        font-size: 1.25rem;
+      }
+
+      .campo {
+        margin-bottom: 24px;
+      }
+
+      .campo input {
+        height: 62px;
+        font-size: 1rem;
+        padding-inline: 48px;
+      }
+
+      .acciones {
+        gap: 14px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .pantalla {
+        padding-inline: 10px;
+      }
+
+      .panel-azul {
+        height: 330px;
+        padding-inline: 22px;
+      }
+
+      .texto-bienvenida {
+        left: 22px;
+      }
+
+      .pie-institucional {
+        left: 22px;
+      }
+
+      .cabecera-login {
+        padding-inline: 28px;
+      }
+
+      .logo-dipep {
+        width: 238px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="pantalla">
+    <section class="login-escena" aria-label="Ingreso DOP D3">
+      <aside class="panel-azul">
+        <h2 class="titulo-dop">DOP- D3</h2>
+
+        <div class="texto-bienvenida">
+          <h1>¡Bienvenido/a!</h1>
+          <p>División<br>Planeamiento<br>Estratégico Policial</p>
+        </div>
+
+        <div class="pie-institucional">
+          <div class="ministerio">Ministerio<br>de Seguridad</div>
+          <div class="separador" aria-hidden="true"></div>
+          <div class="jujuy-logo" aria-label="Jujuy Crece con la gente">
+            Jujuy
+            <span>Crece con la gente</span>
+          </div>
+        </div>
+      </aside>
+
+      <form class="tarjeta-login" id="loginForm" action="#" method="post">
+        <div class="cabecera-login">
+          <img class="logo-dipep" src="https://raw.githubusercontent.com/facundommamani2026-prog/ICONOS-DELITOS-CONTRA-LA-PROPIEDAD/main/dipep.png" data-fallback="https://raw.githubusercontent.com/facundommamani2026-prog/ICONOS-DELITOS-CONTRA-LA-PROPIEDAD/main/dipep.png" alt="DIPEP">
+        </div>
+
+        <div class="cuerpo-form">
+          <h2>Inicie Sesión</h2>
+
+          <label class="campo" for="usuario">
+            <svg class="icono-izq" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 21a8 8 0 0 0-16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+              <circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="2"></circle>
+            </svg>
+            <input id="usuario" name="usuario" type="text" placeholder="Usuario o CUIL *" autocomplete="username" required="">
+          </label>
+
+          <label class="campo contrasena" for="password">
+            <svg class="icono-izq" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"></rect>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+            <input id="password" name="password" type="password" placeholder="Contraseña *" autocomplete="current-password" required="">
+            <button class="ver-pass" type="button" aria-label="Mostrar contraseña" title="Mostrar contraseña">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
+                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"></circle>
+              </svg>
+            </button>
+          </label>
+
+          <div class="acciones">
+            <button class="btn-ingresar" type="submit">Ingresar</button>
+            <p class="estado-login" id="loginMensaje" aria-live="polite"></p>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      doc,
+      getDoc,
+      getFirestore
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { AUTH_EMAIL_DOMAIN, firebaseConfig } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    document.querySelectorAll("img[data-fallback]").forEach((imagen) => {
+      imagen.addEventListener("error", () => {
+        if (imagen.src !== imagen.dataset.fallback) {
+          imagen.src = imagen.dataset.fallback;
+        }
+      }, { once: true });
+    });
+
+    const botonPass = document.querySelector(".ver-pass");
+    const inputPass = document.querySelector("#password");
+    const inputUsuario = document.querySelector("#usuario");
+    const formLogin = document.querySelector("#loginForm");
+    const botonIngresar = document.querySelector(".btn-ingresar");
+    const loginMensaje = document.querySelector("#loginMensaje");
+
+    botonPass.addEventListener("click", () => {
+      const visible = inputPass.type === "text";
+      inputPass.type = visible ? "password" : "text";
+      botonPass.setAttribute("aria-label", visible ? "Mostrar contrasena" : "Ocultar contrasena");
+      botonPass.setAttribute("title", visible ? "Mostrar contrasena" : "Ocultar contrasena");
+    });
+
+    const normalizarUsuario = (valor) => valor
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, "")
+      .replace(/[^a-z0-9._-]/g, "");
+    const emailDesdeUsuario = (usuario) => `${usuario}@${AUTH_EMAIL_DOMAIN}`;
+
+    const mostrarMensaje = (texto, tipo = "") => {
+      loginMensaje.textContent = texto;
+      loginMensaje.className = `estado-login ${tipo}`.trim();
+    };
+
+    const cambiarCargando = (cargando) => {
+      botonIngresar.disabled = cargando;
+      botonIngresar.textContent = cargando ? "Ingresando..." : "Ingresar";
+    };
+
+    const validarPerfil = async (usuario) => {
+      const perfilRef = doc(db, "usuarios", usuario.uid);
+      const perfilSnap = await getDoc(perfilRef);
+
+      if (!perfilSnap.exists()) {
+        throw new Error("Tu usuario todavia no tiene permisos cargados.");
+      }
+
+      const perfil = perfilSnap.data();
+
+      if (!perfil.activo) {
+        throw new Error("Tu usuario esta desactivado.");
+      }
+
+      if (!(perfil.rol === "admin" || perfil.accesos?.mapa)) {
+        throw new Error("Tu usuario no tiene acceso al mapa.");
+      }
+
+      return perfil;
+    };
+
+    formLogin.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+
+      const usuarioAcceso = normalizarUsuario(inputUsuario.value);
+      const password = inputPass.value;
+
+      if (usuarioAcceso.length < 3) {
+        mostrarMensaje("Ingrese un usuario valido.", "error");
+        return;
+      }
+
+      cambiarCargando(true);
+      mostrarMensaje("Verificando acceso...", "ok");
+
+      try {
+        const credencial = await signInWithEmailAndPassword(auth, emailDesdeUsuario(usuarioAcceso), password);
+        const perfil = await validarPerfil(credencial.user);
+
+        sessionStorage.setItem("dopD3Perfil", JSON.stringify({
+          usuario: perfil.usuario,
+          cuil: perfil.cuil,
+          nombre: perfil.nombre,
+          rol: perfil.rol,
+          accesos: perfil.accesos
+        }));
+
+        window.location.href = "mapa.html";
+      } catch (error) {
+        await signOut(auth).catch(() => {});
+
+        const erroresFirebase = new Set([
+          "auth/invalid-credential",
+          "auth/user-not-found",
+          "auth/wrong-password",
+          "auth/invalid-email"
+        ]);
+
+        const mensaje = erroresFirebase.has(error.code)
+          ? "Usuario o contrasena incorrectos."
+          : error.message;
+
+        mostrarMensaje(mensaje, "error");
+      } finally {
+        cambiarCargando(false);
+      }
+    });
+
+    onAuthStateChanged(auth, async (usuario) => {
+      if (!usuario) return;
+
+      try {
+        await validarPerfil(usuario);
+        window.location.href = "mapa.html";
+      } catch {
+        await signOut(auth).catch(() => {});
+      }
+    });
+  </script>
+
+
+</body></html>
